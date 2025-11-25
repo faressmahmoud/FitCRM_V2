@@ -36,30 +36,30 @@ fitcrm_final_release/
 ## Features Implemented
 
 ### Page 1: New Client Form
-- ✅ **Add Client** - Save client information to localStorage
-- ✅ **Form Validation** - Email format, required fields validation
-- ✅ **Data Persistence** - All data saved to browser localStorage
-- ✅ **Auto-redirect** - Redirects to client list after successful submission
+- **Add Client** - Save client information to localStorage
+- **Form Validation** - Email format, required fields validation
+- **Data Persistence** - All data saved to browser localStorage
+- **Auto-redirect** - Redirects to client list after successful submission
 
 ### Page 2: Client List View
-- ✅ **Dynamic Client List** - Loads clients from localStorage
-- ✅ **Search Functionality** - Search clients by name in real-time
-- ✅ **Edit Client** - Update client details with form repopulation
-- ✅ **Delete Client** - Remove client with confirmation prompt
-- ✅ **View Client** - Click on client name to view details (navigates to Page 3)
-- ✅ **Responsive Table** - Works on desktop and mobile devices
+- **Dynamic Client List** - Loads clients from localStorage
+- **Search Functionality** - Search clients by name in real-time
+- **Edit Client** - Update client details with form repopulation
+- **Delete Client** - Remove client with confirmation prompt
+- **View Client** - Click on client name to view details (navigates to Page 3)
+- **Responsive Table** - Works on desktop and mobile devices
 
 ### Page 3: Client Detail View
-- ✅ **Client Information Display** - Name, Email, Phone, Fitness Goal, Membership Start Date
-- ✅ **Training History** - Display training session history (expandable for future use)
-- ✅ **Exercise Recommendations** - Fetches 5 exercises from Wger API for next session
-- ✅ **Error Handling** - Handles missing clients and API failures gracefully
+- **Client Information Display** - Name, Email, Phone, Fitness Goal, Membership Start Date
+- **Training History** - Display training session history (expandable for future use)
+- **Exercise Recommendations** - Fetches 5 exercises from Wger API for next session
+- **Error Handling** - Handles missing clients and API failures gracefully
 
 ### Non-Functional Requirements
-- ✅ **Data Persistence** - localStorage implementation with data persistence across refreshes
-- ✅ **Responsive Design** - Works on desktop and mobile using CSS Flexbox/Grid
-- ✅ **Form Validation** - Email format validation, required field checks
-- ✅ **Clean Codebase** - Well-organized, commented code
+- **Data Persistence** - localStorage implementation with data persistence across refreshes
+- **Responsive Design** - Works on desktop and mobile using CSS Flexbox/Grid
+- **Form Validation** - Email format validation, required field checks
+- **Clean Codebase** - Well-organized, commented code
 
 ---
 
@@ -128,7 +128,7 @@ The app initializes with 11 sample clients on first load. You can:
    git branch -M main
    git add .
    git commit -m "FitCRM: Assignment 2"
-   git remote add origin https://github.com/<USERNAME>/fitcrm.git
+   git remote add origin https://github.com/faressmahmoud/FitCRM_V2
    git push -u origin main
    ```
 3. In GitHub: **Settings → Pages → Source:**
@@ -144,9 +144,9 @@ The app initializes with 11 sample clients on first load. You can:
 
 ## Deployment Links
 
-- **GitHub Repo:** [Your Repository Link]
-- **Live App:** [Your Deployment Link]
+- **GitHub Repo:** [https://github.com/faressmahmoud/FitCRM_V2]
+- **Live App:** [https://faressmahmoud.github.io/FitCRM_V2/]
 
 ---
 
-© 2025 FitCRM — Assignment 2 Implementation
+2025 FitCRM — Assignment 2 Implementation
