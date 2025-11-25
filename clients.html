@@ -1,0 +1,298 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>FitCRM – Client List</title>
+  <link rel="stylesheet" href="css/styles.css" />
+</head>
+<body>
+  <header class="site-header">
+    <div class="container header-inner">
+      <h1 class="brand">FitCRM</h1>
+      <nav class="nav" aria-label="Primary">
+        <a href="index.html">New Client</a>
+        <a href="clients.html" aria-current="page">Client List</a>
+      </nav>
+    </div>
+  </header>
+
+  <main class="container">
+    <section class="card">
+      <div class="list-header">
+        <h2>Clients</h2>
+        <label class="search">
+          <span class="sr-only">Search by name</span>
+          <input type="search" id="searchInput" placeholder="Search by name…" />
+        </label>
+      </div>
+
+      <div class="table-wrap" role="region" aria-label="Client table" tabindex="0">
+        <table>
+          <thead>
+            <tr>
+              <th scope="col">Name</th>
+              <th scope="col">Email</th>
+              <th scope="col">Phone</th>
+              <th scope="col">Fitness Goal</th>
+              <th scope="col">Membership Start</th>
+              <th scope="col" class="actions-col">Actions</th>
+            </tr>
+          </thead>
+          <tbody id="clientsTableBody">
+            <!-- Clients will be dynamically loaded here -->
+          </tbody>
+        </table>
+      </div>
+      
+      <div id="emptyState" class="empty-state" style="display: none;">
+        <p class="muted">No clients found. <a href="index.html">Add your first client</a></p>
+      </div>
+    </section>
+  </main>
+
+  <!-- Edit Client Modal -->
+  <div id="editModal" class="modal" style="display: none;">
+    <div class="modal-content">
+      <div class="modal-header">
+        <h2>Edit Client</h2>
+        <button class="modal-close" id="closeEditModal">&times;</button>
+      </div>
+      <form id="editClientForm" class="grid-form">
+        <input type="hidden" id="editClientId" />
+        <div class="form-field">
+          <label for="editFullName">Full Name</label>
+          <input id="editFullName" name="fullName" type="text" required />
+        </div>
+        <div class="form-field">
+          <label for="editAge">Age</label>
+          <input id="editAge" name="age" type="number" min="0" max="120" required />
+        </div>
+        <div class="form-field">
+          <label for="editGender">Gender</label>
+          <select id="editGender" name="gender" required>
+            <option value="" disabled>Select gender</option>
+            <option value="Female">Female</option>
+            <option value="Male">Male</option>
+            <option value="Prefer not to say">Prefer not to say</option>
+          </select>
+        </div>
+        <div class="form-field">
+          <label for="editEmail">Email</label>
+          <input id="editEmail" name="email" type="email" required />
+        </div>
+        <div class="form-field">
+          <label for="editPhone">Phone</label>
+          <input id="editPhone" name="phone" type="tel" required />
+        </div>
+        <div class="form-field span-2">
+          <label for="editGoal">Fitness Goal</label>
+          <input id="editGoal" name="goal" type="text" list="editGoalOptions" />
+          <datalist id="editGoalOptions">
+            <option value="Weight Loss"></option>
+            <option value="Muscle Gain"></option>
+            <option value="General Fitness"></option>
+            <option value="Endurance"></option>
+            <option value="Flexibility"></option>
+          </datalist>
+        </div>
+        <div class="form-field">
+          <label for="editStart">Membership Start Date</label>
+          <input id="editStart" name="start" type="date" required />
+        </div>
+        <div class="actions span-2">
+          <button type="submit" class="btn primary">Save Changes</button>
+          <button type="button" class="btn" id="cancelEdit">Cancel</button>
+        </div>
+        <div id="editFormMessage" class="form-message" style="display: none;"></div>
+      </form>
+    </div>
+  </div>
+
+  <footer class="site-footer">
+    <div class="container">
+      <small>© 2025 FitCRM</small>
+    </div>
+  </footer>
+  
+  <script src="js/main.js"></script>
+  <script>
+    let currentEditId = null;
+    
+    // Initialize on page load
+    document.addEventListener('DOMContentLoaded', function() {
+      console.log('Page loaded, initializing...');
+      
+      // Check if functions are available
+      if (typeof initializeSampleData === 'undefined') {
+        console.error('initializeSampleData function not found! Check if js/main.js is loading correctly.');
+        return;
+      }
+      
+      if (typeof getClients === 'undefined') {
+        console.error('getClients function not found! Check if js/main.js is loading correctly.');
+        return;
+      }
+      
+      try {
+        initializeSampleData();
+        const clients = getClients();
+        console.log('Clients after initialization:', clients.length);
+        renderClients();
+      } catch (error) {
+        console.error('Error during initialization:', error);
+      }
+      
+      // Search functionality
+      const searchInput = document.getElementById('searchInput');
+      searchInput.addEventListener('input', function() {
+        renderClients();
+      });
+      
+      // Edit modal handlers
+      const editModal = document.getElementById('editModal');
+      const closeEditModal = document.getElementById('closeEditModal');
+      const cancelEdit = document.getElementById('cancelEdit');
+      const editForm = document.getElementById('editClientForm');
+      
+      closeEditModal.addEventListener('click', closeModal);
+      cancelEdit.addEventListener('click', closeModal);
+      editModal.addEventListener('click', function(e) {
+        if (e.target === editModal) closeModal();
+      });
+      
+      editForm.addEventListener('submit', function(e) {
+        e.preventDefault();
+        saveEdit();
+      });
+    });
+    
+    // Render clients table
+    function renderClients() {
+      const searchTerm = document.getElementById('searchInput').value;
+      const clients = searchClients(searchTerm);
+      const tbody = document.getElementById('clientsTableBody');
+      const emptyState = document.getElementById('emptyState');
+      
+      console.log('Rendering clients:', clients.length);
+      
+      tbody.innerHTML = '';
+      
+      if (clients.length === 0) {
+        console.log('No clients found, showing empty state');
+        if (emptyState) emptyState.style.display = 'block';
+        return;
+      }
+      
+      if (emptyState) emptyState.style.display = 'none';
+      
+      clients.forEach(client => {
+        const row = document.createElement('tr');
+        row.innerHTML = `
+          <td data-label="Name">
+            <a href="client.html?id=${client.id}" class="client-name-link">${escapeHtml(client.fullName)}</a>
+          </td>
+          <td data-label="Email"><a href="mailto:${escapeHtml(client.email)}">${escapeHtml(client.email)}</a></td>
+          <td data-label="Phone"><a href="tel:${escapeHtml(client.phone)}">${escapeHtml(client.phone)}</a></td>
+          <td data-label="Fitness Goal">${escapeHtml(client.goal || 'N/A')}</td>
+          <td data-label="Membership Start">${escapeHtml(client.startDate)}</td>
+          <td class="row-actions">
+            <button class="btn sm" type="button" onclick="window.location.href='client.html?id=${client.id}'">View</button>
+            <button class="btn sm" type="button" onclick="openEditModal('${client.id}')">Edit</button>
+            <button class="btn sm danger" type="button" onclick="deleteClientHandler('${client.id}', '${escapeHtml(client.fullName)}')">Delete</button>
+          </td>
+        `;
+        tbody.appendChild(row);
+      });
+    }
+    
+    // Open edit modal and populate form
+    function openEditModal(clientId) {
+      const client = getClientById(clientId);
+      if (!client) return;
+      
+      currentEditId = clientId;
+      document.getElementById('editClientId').value = clientId;
+      document.getElementById('editFullName').value = client.fullName;
+      document.getElementById('editAge').value = client.age;
+      document.getElementById('editGender').value = client.gender;
+      document.getElementById('editEmail').value = client.email;
+      document.getElementById('editPhone').value = client.phone;
+      document.getElementById('editGoal').value = client.goal || '';
+      document.getElementById('editStart').value = client.startDate;
+      
+      document.getElementById('editFormMessage').style.display = 'none';
+      document.getElementById('editModal').style.display = 'flex';
+    }
+    
+    // Close edit modal
+    function closeModal() {
+      document.getElementById('editModal').style.display = 'none';
+      currentEditId = null;
+      document.getElementById('editClientForm').reset();
+    }
+    
+    // Save edited client
+    function saveEdit() {
+      const formData = {
+        fullName: document.getElementById('editFullName').value.trim(),
+        age: document.getElementById('editAge').value,
+        gender: document.getElementById('editGender').value,
+        email: document.getElementById('editEmail').value.trim(),
+        phone: document.getElementById('editPhone').value.trim(),
+        goal: document.getElementById('editGoal').value.trim(),
+        start: document.getElementById('editStart').value
+      };
+      
+      const validation = validateClientForm(formData);
+      const messageEl = document.getElementById('editFormMessage');
+      
+      if (!validation.valid) {
+        messageEl.innerHTML = validation.errors.join('<br>');
+        messageEl.className = 'form-message error';
+        messageEl.style.display = 'block';
+        return;
+      }
+      
+      try {
+        updateClient(currentEditId, formData);
+        messageEl.innerHTML = 'Client updated successfully!';
+        messageEl.className = 'form-message success';
+        messageEl.style.display = 'block';
+        
+        setTimeout(() => {
+          closeModal();
+          renderClients();
+        }, 1000);
+      } catch (error) {
+        messageEl.innerHTML = 'Error updating client. Please try again.';
+        messageEl.className = 'form-message error';
+        messageEl.style.display = 'block';
+        console.error('Error:', error);
+      }
+    }
+    
+    // Delete client with confirmation
+    function deleteClientHandler(clientId, clientName) {
+      if (confirm(`Are you sure you want to delete ${clientName}? This action cannot be undone.`)) {
+        if (deleteClient(clientId)) {
+          renderClients();
+        } else {
+          alert('Error deleting client. Please try again.');
+        }
+      }
+    }
+    
+    // Escape HTML to prevent XSS
+    function escapeHtml(text) {
+      const div = document.createElement('div');
+      div.textContent = text;
+      return div.innerHTML;
+    }
+    
+    // Make functions globally available
+    window.openEditModal = openEditModal;
+    window.deleteClientHandler = deleteClientHandler;
+  </script>
+</body>
+</html>

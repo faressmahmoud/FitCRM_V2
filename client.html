@@ -1,0 +1,232 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>FitCRM – Client Details</title>
+  <link rel="stylesheet" href="css/styles.css" />
+</head>
+<body>
+  <header class="site-header">
+    <div class="container header-inner">
+      <h1 class="brand">FitCRM</h1>
+      <nav class="nav" aria-label="Primary">
+        <a href="index.html">New Client</a>
+        <a href="clients.html">Client List</a>
+      </nav>
+    </div>
+  </header>
+
+  <main class="container">
+    <div id="loadingState" class="card">
+      <p class="muted">Loading client details...</p>
+    </div>
+    
+    <div id="errorState" class="card" style="display: none;">
+      <h2>Client Not Found</h2>
+      <p class="muted">The client you're looking for doesn't exist.</p>
+      <a href="clients.html" class="btn primary">Back to Client List</a>
+    </div>
+    
+    <div id="clientDetails" style="display: none;">
+      <section class="card">
+        <div class="client-header">
+          <div>
+            <h2 id="clientName">Client Name</h2>
+            <p class="muted" id="clientSubtitle">Client Information</p>
+          </div>
+          <a href="clients.html" class="btn">Back to List</a>
+        </div>
+        
+        <div class="client-info-grid">
+          <div class="info-item">
+            <label>Name</label>
+            <p id="clientNameDisplay" style="font-size: 1.2rem; font-weight: 600; margin-top: 0.25rem;">-</p>
+          </div>
+          <div class="info-item">
+            <label>Email</label>
+            <p id="clientEmail">-</p>
+          </div>
+          <div class="info-item">
+            <label>Phone</label>
+            <p id="clientPhone">-</p>
+          </div>
+          <div class="info-item">
+            <label>Fitness Goal</label>
+            <p id="clientGoal">-</p>
+          </div>
+          <div class="info-item">
+            <label>Membership Start Date</label>
+            <p id="clientStartDate">-</p>
+          </div>
+        </div>
+      </section>
+      
+      <section class="card">
+        <h2>Training History</h2>
+        <div id="trainingHistory">
+          <p class="muted">No training sessions recorded yet.</p>
+        </div>
+      </section>
+      
+      <section class="card">
+        <h2>Exercises for Next Session</h2>
+        <div id="exercisesContainer">
+          <p class="muted">Loading exercises...</p>
+        </div>
+      </section>
+    </div>
+  </main>
+
+  <footer class="site-footer">
+    <div class="container">
+      <small>© 2025 FitCRM</small>
+    </div>
+  </footer>
+  
+  <script src="js/main.js"></script>
+  <script>
+    document.addEventListener('DOMContentLoaded', function() {
+      // Get client ID from URL parameters
+      const urlParams = new URLSearchParams(window.location.search);
+      const clientId = urlParams.get('id');
+      
+      if (!clientId) {
+        showError();
+        return;
+      }
+      
+      // Load client data
+      const client = getClientById(clientId);
+      
+      if (!client) {
+        showError();
+        return;
+      }
+      
+      // Display client information
+      displayClientInfo(client);
+      
+      // Fetch and display exercises personalized for this client's fitness goal
+      loadExercises(client.goal);
+    });
+    
+    function showError() {
+      document.getElementById('loadingState').style.display = 'none';
+      document.getElementById('errorState').style.display = 'block';
+    }
+    
+    function displayClientInfo(client) {
+      // Display name in header
+      document.getElementById('clientName').textContent = client.fullName;
+      
+      // Display name in info grid
+      document.getElementById('clientNameDisplay').textContent = client.fullName;
+      
+      // Display email
+      document.getElementById('clientEmail').innerHTML = `<a href="mailto:${escapeHtml(client.email)}">${escapeHtml(client.email)}</a>`;
+      
+      // Display phone
+      document.getElementById('clientPhone').innerHTML = `<a href="tel:${escapeHtml(client.phone)}">${escapeHtml(client.phone)}</a>`;
+      
+      // Display fitness goal
+      document.getElementById('clientGoal').textContent = client.goal || 'Not specified';
+      
+      // Display membership start date
+      document.getElementById('clientStartDate').textContent = client.startDate || 'Not specified';
+      
+      // Display training history
+      const historyContainer = document.getElementById('trainingHistory');
+      if (client.trainingHistory && client.trainingHistory.length > 0) {
+        const historyList = document.createElement('ul');
+        historyList.className = 'training-list';
+        client.trainingHistory.forEach(session => {
+          const li = document.createElement('li');
+          li.textContent = `${session.date}: ${session.notes || 'No notes'}`;
+          historyList.appendChild(li);
+        });
+        historyContainer.innerHTML = '';
+        historyContainer.appendChild(historyList);
+      } else {
+        historyContainer.innerHTML = '<p class="muted">No training sessions recorded yet.</p>';
+      }
+      
+      // Show client details
+      document.getElementById('loadingState').style.display = 'none';
+      document.getElementById('clientDetails').style.display = 'block';
+    }
+    
+    async function loadExercises(fitnessGoal = '') {
+      const exercisesContainer = document.getElementById('exercisesContainer');
+      
+      try {
+        const exercises = await fetchExercises(fitnessGoal);
+        
+        console.log('Exercises received:', exercises); // Debug log
+        
+        if (!exercises || exercises.length === 0) {
+          exercisesContainer.innerHTML = '<p class="muted">No exercises available at this time.</p>';
+          return;
+        }
+        
+        const exercisesList = document.createElement('ul');
+        exercisesList.className = 'exercises-list';
+        
+        // Display exactly 5 exercises
+        exercises.slice(0, 5).forEach((exercise, index) => {
+          const li = document.createElement('li');
+          li.className = 'exercise-item';
+          
+          const name = document.createElement('strong');
+          // Ensure we have a valid name
+          const exerciseName = exercise.name && exercise.name.trim() 
+            ? exercise.name.trim() 
+            : `Exercise ${index + 1}`;
+          name.textContent = exerciseName;
+          
+          li.appendChild(name);
+          
+          // Add description if available
+          if (exercise.description && exercise.description.trim() && exercise.description !== 'No description available') {
+            const desc = document.createElement('p');
+            desc.className = 'muted';
+            // Limit description length for better display
+            const cleanDesc = exercise.description.trim();
+            desc.textContent = cleanDesc.length > 200 
+              ? cleanDesc.substring(0, 200) + '...' 
+              : cleanDesc;
+            li.appendChild(desc);
+          } else if (exercise.description && exercise.description.trim()) {
+            // Even if it says "No description available", show it
+            const desc = document.createElement('p');
+            desc.className = 'muted';
+            desc.textContent = exercise.description;
+            li.appendChild(desc);
+          }
+          
+          exercisesList.appendChild(li);
+        });
+        
+        exercisesContainer.innerHTML = '';
+        exercisesContainer.appendChild(exercisesList);
+      } catch (error) {
+        console.error('Error loading exercises:', error);
+        // Show fallback exercises even on error
+        const exercises = await fetchExercises();
+        if (exercises && exercises.length > 0) {
+          loadExercises(); // Retry once
+        } else {
+          exercisesContainer.innerHTML = '<p class="muted">Unable to load exercises from API. Please check your internet connection or try again later.</p>';
+        }
+      }
+    }
+    
+    function escapeHtml(text) {
+      const div = document.createElement('div');
+      div.textContent = text;
+      return div.innerHTML;
+    }
+  </script>
+</body>
+</html>
+
